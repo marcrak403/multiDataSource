@@ -1,6 +1,7 @@
 package com.rakit.multidatasource.config;
 
 import com.rakit.multidatasource.service.DatabaseSelector;
+import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.jdbc.DataSourceBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,19 +20,23 @@ import java.util.Map;
 @EnableTransactionManagement
 public class DataSourceConfig {
 
-    private DataSource createH2DataSource(String dbName) {
-        // Parametr INIT wykonuje skrypt schema.sql przy każdym nowym połączeniu do bazy in-memory
-        return DataSourceBuilder.create()
-                .url("jdbc:h2:mem:" + dbName + ";DB_CLOSE_DELAY=-1;INIT=runscript from 'classpath:schema.sql'")
-                .driverClassName("org.h2.Driver")
-                .username("sa")
-                .password("")
-                .build();
+    @Bean
+    @ConfigurationProperties(prefix = "app.datasource.db1")
+    public DataSource db1DataSource() {
+        return DataSourceBuilder.create().build();
     }
 
-    @Bean public DataSource db1DataSource() { return createH2DataSource("db1"); }
-    @Bean public DataSource db2DataSource() { return createH2DataSource("db2"); }
-    @Bean public DataSource db3DataSource() { return createH2DataSource("db3"); }
+    @Bean
+    @ConfigurationProperties(prefix = "app.datasource.db2")
+    public DataSource db2DataSource() {
+        return DataSourceBuilder.create().build();
+    }
+
+    @Bean
+    @ConfigurationProperties(prefix = "app.datasource.db3")
+    public DataSource db3DataSource() {
+        return DataSourceBuilder.create().build();
+    }
 
     @Bean
     @Primary
@@ -47,7 +52,7 @@ public class DataSourceConfig {
         routingDataSource.setDefaultTargetDataSource(db1DataSource());
         return routingDataSource;
     }
-
+    
     @Bean
     public LocalContainerEntityManagerFactoryBean entityManagerFactory() {
         LocalContainerEntityManagerFactoryBean em = new LocalContainerEntityManagerFactoryBean();
@@ -55,18 +60,17 @@ public class DataSourceConfig {
         em.setPackagesToScan("com.rakit.multidatasource.model");
         
         HibernateJpaVendorAdapter vendorAdapter = new HibernateJpaVendorAdapter();
-        vendorAdapter.setGenerateDdl(false); // Wyłączamy ddl-auto, bo mamy własny schema.sql
+        vendorAdapter.setDatabasePlatform("org.hibernate.dialect.H2Dialect");
         em.setJpaVendorAdapter(vendorAdapter);
         
-        Map<String, Object> properties = new HashMap<>();
-        properties.put("hibernate.dialect", "org.hibernate.dialect.H2Dialect");
-        // Wyłączamy automatyczne tworzenie tabel przez Hibernate, by nie kolidowało z INIT w H2
-        properties.put("hibernate.hbm2ddl.auto", "none");
-        em.setJpaPropertyMap(properties);
+        Map<String, Object> jpaProperties = new HashMap<>();
+        jpaProperties.put("hibernate.hbm2ddl.auto", "none");
+        jpaProperties.put("hibernate.temp.use_jdbc_metadata_defaults", false);
+        em.setJpaPropertyMap(jpaProperties);
         
         return em;
     }
-
+    
     @Bean
     public PlatformTransactionManager transactionManager() {
         JpaTransactionManager transactionManager = new JpaTransactionManager();
