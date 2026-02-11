@@ -1,7 +1,5 @@
 package com.rakit.multidatasource.config;
 
-import com.rakit.multidatasource.service.DatabaseSelector;
-
 public class DatabaseContextHolder {
     private static final ThreadLocal<DatabaseSelector> CONTEXT = new ThreadLocal<>();
 

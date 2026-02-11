@@ -1,6 +1,5 @@
 package com.rakit.multidatasource.config;
 
-import com.rakit.multidatasource.service.DatabaseSelector;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.jdbc.DataSourceBuilder;
 import org.springframework.context.annotation.Bean;

@@ -1,6 +1,7 @@
 package com.rakit.multidatasource.service;
 
 import com.rakit.multidatasource.config.DatabaseContextHolder;
+import com.rakit.multidatasource.dto.OrderResponse;
 import com.rakit.multidatasource.model.Order;
 import com.rakit.multidatasource.model.OrderItem;
 import com.rakit.multidatasource.repository.OrderItemRepository;
@@ -19,10 +20,10 @@ public class OrderTransactionService {
     private final OrderItemRepository orderItemRepository;
 
     @Transactional
-    public String performTransaction(String orderNumber, String productName, BigDecimal price, Integer quantity) {
+    public OrderResponse performTransaction(String orderNumber, String productName, BigDecimal price, Integer quantity) {
         // 1. GET: get an order or create a new one
         Order order = orderRepository.findByOrderNumber(orderNumber)
-                .orElseGet(() -> orderRepository.save(new Order(orderNumber)));
+                .orElseGet(() -> new Order(orderNumber));
 
         // 2. INSERT: add new item to order
         OrderItem newItem = new OrderItem(order, productName, price, quantity);
@@ -35,7 +36,11 @@ public class OrderTransactionService {
         
         orderRepository.save(order);
         
-        return String.format("Success! DB: %s | Order: %s | New total amount: %s",
-                DatabaseContextHolder.getDatabase(), orderNumber, order.getTotalAmount());
+        return OrderResponse.builder()
+                .database(DatabaseContextHolder.getDatabase().name())
+                .orderNumber(orderNumber)
+                .totalAmount(order.getTotalAmount())
+                .status("Success")
+                .build();
     }
 }
